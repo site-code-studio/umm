@@ -4,38 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>For You</title>
-<!-- Browser version of sorry_teddy.py by @arpita_techai (Instagram: Arpita Tech AI) -->
+<title>I'm sorry, Aashi</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; }
-  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-  canvas { width: min(100vw, 85vh); height: min(100vw, 85vh); cursor: pointer; }
-  p { margin: 0; color: #d9c4ff; font: 15px sans-serif; opacity: .7; }
+  html {
+    height: 100%;
+    background: radial-gradient(circle at 50% 45%, #4a1029 0%, #22070f 55%, #0d0307 100%) fixed;
+  }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  h1 {
+    margin: 0; padding: 0 16px; text-align: center;
+    font: 400 clamp(32px, 8vw, 56px)/1.3 "Snell Roundhand", "Segoe Script", "Dancing Script", "Brush Script MT", cursive;
+    color: #ffdbe3; text-shadow: 0 0 24px rgba(255, 110, 145, .8);
+    opacity: 0; transform: translateY(10px);
+    transition: opacity 2s ease, transform 2s ease;
+  }
+  h1.show { opacity: 1; transform: none; }
+  canvas {
+    width: min(100vw, 76vh); height: min(100vw, 76vh);
+    cursor: pointer; mix-blend-mode: screen;
+    -webkit-mask-image: radial-gradient(circle closest-side, #000 88%, transparent 100%);
+    mask-image: radial-gradient(circle closest-side, #000 88%, transparent 100%);
+  }
+  button {
+    border: 0; background: none; padding: 8px 20px; cursor: pointer;
+    font-size: 30px; line-height: 1; color: #ff6e91;
+    animation: beat 1.15s ease-in-out infinite;
+  }
+  .float {
+    position: fixed; bottom: -40px; color: #ff6e91; pointer-events: none;
+    opacity: 0; animation: rise linear infinite;
+  }
+  @keyframes beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } }
+  @keyframes rise {
+    0%   { transform: translate(0, 0) rotate(-12deg); opacity: 0; }
+    15%  { opacity: .35; }
+    50%  { transform: translate(24px, -55vh) rotate(12deg); }
+    85%  { opacity: .2; }
+    100% { transform: translate(-12px, -112vh) rotate(-12deg); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .float { display: none; } button { animation: none; } }
 </style>
 </head>
 <body>
-<canvas id="c" width="900" height="900"></canvas>
-<p>Tap the teddy to replay</p>
+<h1 id="title">I'm sorry, Aashi</h1>
+<canvas id="c" width="900" height="900" role="img" aria-label="I'm sorry, Aashi"></canvas>
+<button id="again" aria-label="Replay">&#9829;&#xFE0E;</button>
+
 <script>
+const PHRASE = "I'm sorry, Aashi";
+const NAME = "AASHI";
+
 const W = 900, H = 900, CW = 9, CH = 18, COLS = 100, ROWS = 50, S = 450;
 const MONO = "Consolas, 'DejaVu Sans Mono', 'Courier New', monospace";
-const SORRY = ["I'm sorry Aashi", "maaf kar do Aashi", "Sorry yaar Aashi", "lo siento Aashi",
-  "je suis désolé Aashi", "es tut mir leid Aashi", "mi dispiace Aashi", "desculpa Aashi",
-  "прости меня Aashi", "przepraszam Aashi", "özür dilerim Aashi", "maafkan aku Aashi",
-  "patawad Aashi", "xin li Aashi", "kshama karo Aashi", "mannichidu Aashi", "kshamisu Aashi",
-  "amake khoma koro Aashi", "mala maaf kar Aashi", "mane maaf karje Aashi",
-  "mainu maaf kar de Aashi", "aroha mai Aashi", "anteeksi Aashi", "förlåt Aashi",
-  "undskyld Aashi", "signome Aashi", "slicha Aashi", "ana asif Aashi", "pardon Aashi",
-  "het spijt me Aashi", "@arpita_techai"];
-const PURPLE = "rgb(122,76,194)", LAVENDER = "rgb(217,196,255)", CREAM = "rgb(255,242,226)";
+const HEART = "\u2665\uFE0E";
+
+const ROSE = "rgb(205,62,105)", BLUSH = "rgb(255,200,214)", CREAM = "rgb(255,242,226)";
 const FUR = "rgb(168,111,69)", FUR_LIGHT = "rgb(224,173,124)";
-const MUZZLE = "rgb(242,214,179)", NOSE = "rgb(42,22,12)", PINK = "rgb(246,150,220)";
+const MUZZLE = "rgb(242,214,179)", NOSE = "rgb(42,22,12)", LOVE = "rgb(255,110,145)";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const mod = (a, n) => ((a % n) + n) % n;
 const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-const bump = (x, c) => Math.exp(-(((x - c) / 0.07) ** 2));
+const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
 
 function make(w, h, opts) {
   const c = document.createElement("canvas");
@@ -44,29 +78,42 @@ function make(w, h, opts) {
 }
 
 const canvas = document.getElementById("c");
+const title = document.getElementById("title");
 const ctx = canvas.getContext("2d");
 const base = make(S, S);
 const scene = make(S, S, { willReadFrequently: true });
 const colour = make(S, S);
 base.scale(0.5, 0.5);
 
-// rows of sorrys that slowly drift
-const rows = [];
-for (let r = 0; r < ROWS; r++) {
-  const m = make(1, 1);
-  m.font = "bold 14px " + MONO;
-  let line = "";
-  while (m.measureText(line).width < 1000) line += pick(SORRY) + " · ";
-  const w = Math.ceil(m.measureText(line).width);
-  const g = make(w, CH);
-  g.font = "bold 14px " + MONO;
-  g.fillStyle = "#fff";
-  g.textBaseline = "middle";
-  g.fillText(line, 0, CH / 2);
-  rows.push({ img: g.canvas, w, off: rand(0, 600), speed: pick([-1, 1]) * rand(8, 18) });
+// ---------- hearts drifting up behind everything ----------
+for (let i = 0; i < 16; i++) {
+  const s = document.createElement("span");
+  s.className = "float";
+  s.textContent = HEART;
+  s.style.left = rand(0, 96) + "vw";
+  s.style.fontSize = rand(12, 30) + "px";
+  s.style.animationDuration = rand(11, 22) + "s";
+  s.style.animationDelay = -rand(0, 22) + "s";
+  document.body.prepend(s);
 }
 
-// shapes
+// ---------- rows of sorrys that slowly drift ----------
+const measure = make(1, 1);
+measure.font = "bold 14px " + MONO;
+let line = "";
+while (measure.measureText(line).width < 1000) line += PHRASE + " " + HEART + " ";
+const lineW = Math.ceil(measure.measureText(line).width);
+const strip = make(lineW, CH);
+strip.font = "bold 14px " + MONO;
+strip.fillStyle = "#fff";
+strip.textBaseline = "middle";
+strip.fillText(line, 0, CH / 2);
+
+const rows = Array.from({ length: ROWS }, () => ({
+  off: rand(0, lineW), speed: pick([-1, 1]) * rand(8, 18)
+}));
+
+// ---------- shapes ----------
 function heart(g, cx, cy, s, col) {
   g.beginPath();
   for (let i = 0; i < 80; i++) {
@@ -86,27 +133,27 @@ const circle = (g, col, x, y, r) => oval(g, col, x - r, y - r, 2 * r, 2 * r);
 
 function drawEnvelope(g, t) {
   const x = 120, y = 230, w = 660, h = 430;
-  g.fillStyle = PURPLE; g.fillRect(x, y, w, h);
-  g.strokeStyle = LAVENDER; g.lineWidth = 14;
+  g.fillStyle = ROSE; g.fillRect(x, y, w, h);
+  g.strokeStyle = BLUSH; g.lineWidth = 14;
   g.strokeRect(x + 7, y + 7, w - 14, h - 14);
   g.lineWidth = 12;
   g.beginPath();
   g.moveTo(x, y); g.lineTo(x + w / 2, y + h * 0.55); g.lineTo(x + w, y);
   g.moveTo(x, y + h); g.lineTo(x + w / 2, y + h * 0.45); g.lineTo(x + w, y + h);
   g.stroke();
-  const pulse = 1 + 0.15 * Math.max(Math.exp(-(((t - 2.8) / 0.12) ** 2)), Math.exp(-(((t - 3.25) / 0.12) ** 2)));
-  heart(g, x + w / 2, y + h * 0.55, 2.4 * pulse, "rgb(225,168,255)");
-  g.font = "bold 118px Arial, Helvetica, sans-serif";
+  const pulse = 1 + 0.15 * Math.max(bump(t, 2.8, 0.12), bump(t, 3.25, 0.12));
+  heart(g, x + w / 2, y + h * 0.53, 2.6 * pulse, LOVE);
+  g.font = "bold 150px Arial, Helvetica, sans-serif";
   g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
-  g.strokeStyle = "rgb(10,4,20)"; g.lineWidth = 14;
-  g.strokeText("FOR YOU", x + w / 2, y + h - 85);
+  g.strokeStyle = "rgb(24,4,12)"; g.lineWidth = 14;
+  g.strokeText(NAME, x + w / 2, y + h - 82);
   g.fillStyle = CREAM;
-  g.fillText("FOR YOU", x + w / 2, y + h - 85);
+  g.fillText(NAME, x + w / 2, y + h - 82);
 }
 
 function drawTeddy(g, t) {
   const cx = 450, cy = 300, b = t % 1.15;
-  const beat = 1 + 0.06 * bump(b, 0) + 0.04 * bump(b, 0.22);
+  const beat = 1 + 0.06 * bump(b, 0, 0.07) + 0.04 * bump(b, 0.22, 0.07);
   for (const s of [-1, 1]) {
     oval(g, FUR, cx + s * 80 - 65, cy + 330, 130, 85);
     circle(g, FUR, cx + s * 105, cy - 100, 58);
@@ -121,14 +168,14 @@ function drawTeddy(g, t) {
     oval(g, NOSE, cx + s * 58 - 26, cy - 56, 52, 64);
     circle(g, "#fff", cx + s * 58 - 8, cy - 40, 10);
   }
-  heart(g, cx, cy + 250, 11.5 * beat, PINK);
+  heart(g, cx, cy + 250, 11.5 * beat, LOVE);
   for (const s of [-1, 1]) {
     circle(g, FUR, cx + s * 185, cy + 250, 44);
     circle(g, MUZZLE, cx + s * 185, cy + 253, 22);
   }
 }
 
-// rows sliding out / in like a thread
+// ---------- rows sliding out / in like a thread ----------
 function slideRows(t, start, goingOut) {
   for (let r = 0; r < ROWS; r++) {
     const order = goingOut ? r : ROWS - 1 - r;
@@ -138,13 +185,36 @@ function slideRows(t, start, goingOut) {
   }
 }
 
-// brightness table
+// ---------- the text takes the colour of the scene ----------
 const GLOW = new Float32Array(256);
 for (let i = 3; i < 256; i++) GLOW[i] = (i / 255) ** 2.2 * 2.4 + 0.06;
-
 const mask = new Uint8Array(S * S);
 const cell = new Float32Array(ROWS * COLS);
 
+function colourText(t) {
+  const img = scene.getImageData(0, 0, S, S), d = img.data;
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    mask[p] = r + g + b > 30 ? 1 : 0;
+    const k = GLOW[Math.floor(0.3 * r + 0.59 * g + 0.11 * b)] * 255 / Math.max(r, g, b, 1);
+    d[i] = r * k + 22;
+    d[i + 1] = g * k + 9;
+    d[i + 2] = b * k + 14;
+  }
+  colour.putImageData(img, 0, 0);
+
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  rows.forEach((o, r) => {
+    const x = mod(-(o.off + o.speed * t), lineW) - lineW;
+    ctx.drawImage(strip.canvas, x, r * CH);
+    ctx.drawImage(strip.canvas, x + lineW, r * CH);
+  });
+  ctx.globalCompositeOperation = "multiply";
+  ctx.drawImage(colour.canvas, 0, 0, W, H);
+  ctx.globalCompositeOperation = "source-over";
+}
+
+// ---------- ascii outline ----------
 function outline() {
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const x0 = Math.floor(c * 4.5), x1 = Math.floor((c + 1) * 4.5);
@@ -165,17 +235,58 @@ function outline() {
     const ang = (Math.atan2(-gy, gx * 2) * 180 / Math.PI + 180) % 180;
     const ch = ang > 70 && ang < 110 ? "|" : ang < 20 || ang > 160 ? "-" : ang > 90 ? "/" : "\\";
     ctx.fillStyle = "#000"; ctx.fillRect(c * CW, r * CH, CW, CH);
-    ctx.fillStyle = LAVENDER; ctx.fillText(ch, c * CW, r * CH + CH / 2);
+    ctx.fillStyle = BLUSH; ctx.fillText(ch, c * CW, r * CH + CH / 2);
   }
 }
 
-let t0 = performance.now(), glow = [];
-canvas.addEventListener("click", () => { t0 = performance.now(); glow = []; });
+// ---------- little hearts and glowing sorrys once the teddy is ready ----------
+let t0, glow, sparks;
+
+function drawSparks(t) {
+  if (!sparks.length || t - sparks[sparks.length - 1].born > 0.45) {
+    sparks.push({ x: 450 + pick([-1, 1]) * rand(180, 300), y: rand(430, 580), s: rand(0.5, 1.2), sway: rand(0, 6), born: t });
+  }
+  sparks = sparks.filter(o => t - o.born < 3);
+  for (const o of sparks) {
+    const k = (t - o.born) / 3;
+    ctx.globalAlpha = Math.sin(Math.PI * k);
+    heart(ctx, o.x + 14 * Math.sin(o.sway + k * 5), o.y - 260 * k, o.s, LOVE);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawGlow(t) {
+  if (!glow.length || t - glow[glow.length - 1].born > 1.6) {
+    const a = rand(0, 2 * Math.PI), rr = rand(0, 60);
+    glow.push({ x: 450 + Math.cos(a) * rr, y: 530 + Math.sin(a) * rr, born: t });
+  }
+  glow = glow.filter(o => t - o.born < 1.5);
+  ctx.font = "italic bold 30px Georgia, 'Times New Roman', serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const w = ctx.measureText(PHRASE).width + 36;
+  for (const o of glow) {
+    const k = t - o.born, y = o.y - 20 * ease(k / 0.4);
+    ctx.globalAlpha = Math.min(ease(k / 0.3), ease((1.5 - k) / 0.4));
+    ctx.fillStyle = "rgb(40,6,18)";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(o.x - w / 2, y - 25, w, 50, 25);
+    else ctx.rect(o.x - w / 2, y - 25, w, 50);
+    ctx.fill();
+    ctx.fillStyle = "rgb(255,226,190)";
+    ctx.fillText(PHRASE, o.x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- the story ----------
+function replay() {
+  t0 = performance.now(); glow = []; sparks = [];
+  title.classList.remove("show");
+}
 
 function frame() {
   const t = (performance.now() - t0) / 1000;
 
-  // 1) the scene in colour
   base.fillStyle = "#000"; base.fillRect(0, 0, W, H);
   scene.fillStyle = "#000"; scene.fillRect(0, 0, S, S);
   if (t < 6.2) {
@@ -191,53 +302,19 @@ function frame() {
     scene.fillRect(0, Math.floor(t / 2.4 * S), S, S);
   }
 
-  // 2) colour only the text
-  const img = scene.getImageData(0, 0, S, S), d = img.data;
-  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-    const r = d[i], g = d[i + 1], b = d[i + 2];
-    mask[p] = r + g + b > 30 ? 1 : 0;
-    const k = GLOW[Math.floor(0.3 * r + 0.59 * g + 0.11 * b)] * 255 / Math.max(r, g, b, 1);
-    d[i] = r * k + 12.75;
-    d[i + 1] = g * k + 11.5;
-    d[i + 2] = b * k + 20.4;
-  }
-  colour.putImageData(img, 0, 0);
-
-  ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-  rows.forEach((o, r) => {
-    const x = mod(-(o.off + o.speed * t), o.w) - o.w;
-    ctx.drawImage(o.img, x, r * CH);
-    ctx.drawImage(o.img, x + o.w, r * CH);
-  });
-  ctx.globalCompositeOperation = "multiply";
-  ctx.drawImage(colour.canvas, 0, 0, W, H);
-  ctx.globalCompositeOperation = "source-over";
-
-  // 3) ascii outline
+  colourText(t);
   outline();
-
-  // 4) sorrys light up inside the heart
-  if (t > 8.5 && (!glow.length || t - glow[glow.length - 1].born > 1)) {
-    const a = rand(0, 2 * Math.PI), rr = rand(0, 70);
-    glow.push({ phrase: pick(SORRY.slice(0, -1)), x: 450 + Math.cos(a) * rr * 1.6, y: 520 + Math.sin(a) * rr, born: t });
-  }
-  ctx.font = "bold 26px " + MONO;
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for (const o of glow.slice(-4)) {
-    const k = t - o.born;
-    if (k > 0.9 || (k > 0.1 && k < 0.2)) continue;
-    const y = o.y - 20 * ease(k / 0.3), w = ctx.measureText(o.phrase).width + 24;
-    ctx.fillStyle = "rgb(16,8,26)";
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(o.x - w / 2, y - 21, w, 42, 12);
-    else ctx.rect(o.x - w / 2, y - 21, w, 42);
-    ctx.fill();
-    ctx.fillStyle = "rgb(255,214,140)";
-    ctx.fillText(o.phrase, o.x, y);
+  if (t > 8.5) {
+    drawSparks(t);
+    drawGlow(t);
+    title.classList.add("show");
   }
   requestAnimationFrame(frame);
 }
+
+canvas.addEventListener("click", replay);
+document.getElementById("again").addEventListener("click", replay);
+replay();
 frame();
 </script>
 </body>
