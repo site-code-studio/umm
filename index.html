@@ -10,7 +10,6 @@
     height: 100%;
     background: radial-gradient(circle at 50% 45%, #2b1a4a 0%, #130b24 55%, #07040f 100%) fixed;
   }
-  
   body {
     margin: 0; min-height: 100vh; min-height: 100dvh; overflow: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -35,12 +34,25 @@
     animation: twinkle ease-in-out infinite alternate;
   }
   @keyframes twinkle { from { opacity: .08; } to { opacity: .7; } }
+
+  #open {
+    position: fixed; inset: 0; z-index: 10; width: 100%; opacity: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(circle at 50% 45%, #2b1a4a 0%, #130b24 55%, #07040f 100%);
+    color: #ffe6bd; font: italic clamp(34px, 9vw, 60px)/1.3 Georgia, "Times New Roman", serif;
+    transition: opacity .8s ease;
+  }
+  #open small { font-size: 18px; color: #d9c4ff; opacity: .75; }
+  #open.gone { opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="c" width="900" height="900" role="img" aria-label="For you, Aashi"></canvas>
 <p id="caption"></p>
 <button id="again" aria-label="Replay">&#8635;</button>
+
+<audio id="music" src="music.mp3" loop preload="auto"></audio>
+<button id="open">For you, Aashi<small>tap to open</small></button>
 
 <script>
 const FIRST = ["For you, Aashi"];
@@ -60,6 +72,9 @@ const LEAVE = 4;       // envelope starts to unravel
 const KNIT = 6.5;      // teddy starts to appear
 const SITUPS = 9.1;    // sit-ups begin
 const PERIOD = 2.4;    // length of one sit-up
+
+// the music, from 0 (silent) to 1 (full)
+const VOLUME = 0.5;
 
 const W = 900, H = 900, CW = 9, CH = 18, COLS = 100, ROWS = 50, S = 450;
 const MONO = "Consolas, 'DejaVu Sans Mono', 'Courier New', monospace";
@@ -327,37 +342,28 @@ function frame() {
 
 canvas.addEventListener("click", replay);
 document.getElementById("again").addEventListener("click", replay);
+
+// ---------- tap to open: starts the music and the story together ----------
+const music = document.getElementById("music");
+const opener = document.getElementById("open");
+let opened = false;
+music.volume = VOLUME;
+
+opener.addEventListener("click", () => {
+  opened = true;
+  opener.classList.add("gone");
+  replay();
+  music.play().catch(() => {});
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!opened) return;
+  if (document.hidden) music.pause();
+  else music.play().catch(() => {});
+});
+
 replay();
 frame();
-  <style>
-  #open {
-    position: fixed; inset: 0; z-index: 10; width: 100%; opacity: 1;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-    background: radial-gradient(circle at 50% 45%, #2b1a4a 0%, #130b24 55%, #07040f 100%);
-    color: #ffe6bd; font: italic clamp(34px, 9vw, 60px)/1.3 Georgia, "Times New Roman", serif;
-    transition: opacity .8s ease;
-  }
-  #open small { font-size: 18px; color: #d9c4ff; opacity: .75; }
-  #open.gone { opacity: 0; pointer-events: none; }
-</style>
-<audio id="music" src="music.mp3" loop preload="auto"></audio>
-<button id="open">For you, Aashi<small>tap to open</small></button>
-<script>
-  const music = document.getElementById("music");
-  const opener = document.getElementById("open");
-  let opened = false;
-  music.volume = 0.5;
-  opener.addEventListener("click", () => {
-    opened = true;
-    opener.classList.add("gone");
-    replay();
-    music.play().catch(() => {});
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (!opened) return;
-    if (document.hidden) music.pause();
-    else music.play().catch(() => {});
-  });
 </script>
 </body>
 </html>
