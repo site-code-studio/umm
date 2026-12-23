@@ -4,57 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>For You</title>
+<title>For you, Aashi</title>
 <style>
   html {
     height: 100%;
-    background: radial-gradient(circle at 50% 45%, #4a1029 0%, #22070f 55%, #0d0307 100%) fixed;
+    background: radial-gradient(circle at 50% 45%, #2b1a4a 0%, #130b24 55%, #07040f 100%) fixed;
   }
   body {
     margin: 0; min-height: 100vh; min-height: 100dvh; overflow: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
-  h1 {
-    margin: 0; padding: 0 16px; text-align: center;
-    font: 400 clamp(32px, 8vw, 56px)/1.3 "Snell Roundhand", "Segoe Script", "Dancing Script", "Brush Script MT", cursive;
-    color: #ffdbe3; text-shadow: 0 0 24px rgba(255, 110, 145, .8);
-    opacity: 0; transform: translateY(10px);
-    transition: opacity 2s ease, transform 2s ease;
-  }
-  h1.show { opacity: 1; transform: none; }
   canvas {
     width: min(100vw, 76vh); height: min(100vw, 76vh);
     cursor: pointer; mix-blend-mode: screen;
-    -webkit-mask-image: radial-gradient(circle closest-side, #000 88%, transparent 100%);
-    mask-image: radial-gradient(circle closest-side, #000 88%, transparent 100%);
+    -webkit-mask-image: radial-gradient(circle closest-side, #000 90%, transparent 100%);
+    mask-image: radial-gradient(circle closest-side, #000 90%, transparent 100%);
+  }
+  #caption {
+    margin: 0; padding: 0 16px; min-height: 1.4em; text-align: center;
+    font: italic clamp(24px, 6.5vw, 42px)/1.4 Georgia, "Times New Roman", serif;
+    color: #ffe6bd; text-shadow: 0 0 22px rgba(255, 200, 120, .55);
   }
   button {
-    border: 0; background: none; padding: 8px 20px; cursor: pointer;
-    font-size: 30px; line-height: 1; color: #ff6e91;
-    animation: beat 1.15s ease-in-out infinite;
+    border: 0; background: none; padding: 10px 20px; cursor: pointer;
+    font-size: 24px; line-height: 1; color: #d9c4ff; opacity: .6;
   }
-  .float {
-    position: fixed; bottom: -40px; color: #ff6e91; pointer-events: none;
-    opacity: 0; animation: rise linear infinite;
+  .star {
+    position: fixed; border-radius: 50%; background: #ffe9c9; pointer-events: none;
+    animation: twinkle ease-in-out infinite alternate;
   }
-  @keyframes beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } }
-  @keyframes rise {
-    0%   { transform: translate(0, 0) rotate(-12deg); opacity: 0; }
-    15%  { opacity: .35; }
-    50%  { transform: translate(24px, -55vh) rotate(12deg); }
-    85%  { opacity: .2; }
-    100% { transform: translate(-12px, -112vh) rotate(-12deg); opacity: 0; }
-  }
-  @media (prefers-reduced-motion: reduce) { .float { display: none; } button { animation: none; } }
+  @keyframes twinkle { from { opacity: .08; } to { opacity: .7; } }
 </style>
 </head>
 <body>
-<h1 id="title">I'm sorry, Aashi</h1>
-<canvas id="c" width="900" height="900" role="img" aria-label="I'm sorry, Aashi"></canvas>
-<button id="again" aria-label="Replay">&#9829;&#xFE0E;</button>
+<canvas id="c" width="900" height="900" role="img" aria-label="For you, Aashi"></canvas>
+<p id="caption"></p>
+<button id="again" aria-label="Replay">&#8635;</button>
 
 <script>
-const ENVELOPE = "FOR YOU";
+const FIRST = ["For you, Aashi"];
 const SORRY = [
   "I'm sorry, Aashi", "maaf kar do, Aashi", "Sorry yaar, Aashi", "lo siento, Aashi",
   "je suis désolé, Aashi", "es tut mir leid, Aashi", "mi dispiace, Aashi", "desculpa, Aashi",
@@ -66,19 +54,23 @@ const SORRY = [
   "pardon, Aashi", "het spijt me, Aashi"
 ];
 
+// the timing, in seconds
+const LEAVE = 4;       // envelope starts to unravel
+const KNIT = 6.5;      // teddy starts to appear
+const SITUPS = 9.1;    // sit-ups begin
+const PERIOD = 2.4;    // length of one sit-up
+
 const W = 900, H = 900, CW = 9, CH = 18, COLS = 100, ROWS = 50, S = 450;
 const MONO = "Consolas, 'DejaVu Sans Mono', 'Courier New', monospace";
-const HEART = "\u2665\uFE0E";
 
-const ROSE = "rgb(205,62,105)", BLUSH = "rgb(255,200,214)", CREAM = "rgb(255,242,226)";
-const FUR = "rgb(168,111,69)", FUR_LIGHT = "rgb(224,173,124)";
-const MUZZLE = "rgb(242,214,179)", NOSE = "rgb(42,22,12)", LOVE = "rgb(255,110,145)";
+const PURPLE = "rgb(122,76,194)", LAVENDER = "rgb(217,196,255)", CREAM = "rgb(255,242,226)";
+const FUR = "rgb(168,111,69)", LIMB = "rgb(196,136,88)", EDGE = "rgb(60,34,20)";
+const MUZZLE = "rgb(242,214,179)", NOSE = "rgb(42,22,12)", BLUSH = "rgb(240,130,120)";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const mod = (a, n) => ((a % n) + n) % n;
 const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
 function shuffle(list) {
   const a = list.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -95,99 +87,122 @@ function make(w, h, opts) {
 }
 
 const canvas = document.getElementById("c");
-const title = document.getElementById("title");
+const caption = document.getElementById("caption");
 const ctx = canvas.getContext("2d");
 const base = make(S, S);
 const scene = make(S, S, { willReadFrequently: true });
 const colour = make(S, S);
 base.scale(0.5, 0.5);
 
-// ---------- hearts drifting up behind everything ----------
-for (let i = 0; i < 16; i++) {
-  const s = document.createElement("span");
-  s.className = "float";
-  s.textContent = HEART;
-  s.style.left = rand(0, 96) + "vw";
-  s.style.fontSize = rand(12, 30) + "px";
-  s.style.animationDuration = rand(11, 22) + "s";
-  s.style.animationDelay = -rand(0, 22) + "s";
+// ---------- a few quiet stars ----------
+for (let i = 0; i < 36; i++) {
+  const s = document.createElement("span"), size = rand(1, 3) + "px";
+  s.className = "star";
+  s.style.left = rand(0, 100) + "vw";
+  s.style.top = rand(0, 100) + "vh";
+  s.style.width = s.style.height = size;
+  s.style.animationDuration = rand(1.5, 4) + "s";
+  s.style.animationDelay = -rand(0, 4) + "s";
   document.body.prepend(s);
 }
 
-// ---------- rows of sorrys, in every language, that slowly drift ----------
+// ---------- rows of words that slowly drift ----------
 const measure = make(1, 1);
 measure.font = "bold 14px " + MONO;
-const rows = Array.from({ length: ROWS }, () => {
-  let line = "";
-  while (measure.measureText(line).width < 1000) line += pick(SORRY) + " " + HEART + " ";
-  const w = Math.ceil(measure.measureText(line).width);
-  const g = make(w, CH);
-  g.font = "bold 14px " + MONO;
-  g.fillStyle = "#fff";
-  g.textBaseline = "middle";
-  g.fillText(line, 0, CH / 2);
-  return { img: g.canvas, w, off: rand(0, w), speed: pick([-1, 1]) * rand(8, 18) };
-});
+function makeRows(words) {
+  return Array.from({ length: ROWS }, () => {
+    let line = "";
+    while (measure.measureText(line).width < 1000) line += pick(words) + " · ";
+    const w = Math.ceil(measure.measureText(line).width);
+    const g = make(w, CH);
+    g.font = "bold 14px " + MONO;
+    g.fillStyle = "#fff";
+    g.textBaseline = "middle";
+    g.fillText(line, 0, CH / 2);
+    return { img: g.canvas, w, off: rand(0, w), speed: pick([-1, 1]) * rand(8, 18) };
+  });
+}
+const firstRows = makeRows(FIRST);
+const sorryRows = makeRows(SORRY);
 
 // ---------- shapes ----------
-function heart(g, cx, cy, s, col) {
+function oval(g, col, cx, cy, w, h) {
   g.beginPath();
-  for (let i = 0; i < 80; i++) {
-    const a = i / 80 * 2 * Math.PI;
-    const x = 16 * Math.sin(a) ** 3;
-    const y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
-    g.lineTo(cx + x * s, cy - y * s);
-  }
-  g.closePath(); g.fillStyle = col; g.fill();
-}
-function oval(g, col, x, y, w, h) {
-  g.beginPath();
-  g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI);
+  g.ellipse(cx, cy, w / 2, h / 2, 0, 0, 2 * Math.PI);
   g.fillStyle = col; g.fill();
 }
-const circle = (g, col, x, y, r) => oval(g, col, x - r, y - r, 2 * r, 2 * r);
-
-function drawEnvelope(g, t) {
-  const x = 120, y = 230, w = 660, h = 430;
-  g.fillStyle = ROSE; g.fillRect(x, y, w, h);
-  g.strokeStyle = BLUSH; g.lineWidth = 14;
-  g.strokeRect(x + 7, y + 7, w - 14, h - 14);
-  g.lineWidth = 12;
+function stroke(g, col, width, pts) {
   g.beginPath();
-  g.moveTo(x, y); g.lineTo(x + w / 2, y + h * 0.55); g.lineTo(x + w, y);
-  g.moveTo(x, y + h); g.lineTo(x + w / 2, y + h * 0.45); g.lineTo(x + w, y + h);
+  pts.forEach(p => g.lineTo(p[0], p[1]));
+  g.strokeStyle = col; g.lineWidth = width;
+  g.lineCap = "round"; g.lineJoin = "round";
   g.stroke();
-  const pulse = 1 + 0.15 * Math.max(bump(t, 2.8, 0.12), bump(t, 3.25, 0.12));
-  heart(g, x + w / 2, y + h * 0.53, 2.6 * pulse, LOVE);
-  g.font = "bold 118px Arial, Helvetica, sans-serif";
-  g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
-  g.strokeStyle = "rgb(24,4,12)"; g.lineWidth = 14;
-  g.strokeText(ENVELOPE, x + w / 2, y + h - 82);
-  g.fillStyle = CREAM;
-  g.fillText(ENVELOPE, x + w / 2, y + h - 82);
+}
+function limb(g, width, pts) {
+  stroke(g, EDGE, width + 14, pts);
+  stroke(g, LIMB, width, pts);
 }
 
-function drawTeddy(g, t) {
-  const cx = 450, cy = 300, b = t % 1.15;
-  const beat = 1 + 0.06 * bump(b, 0, 0.07) + 0.04 * bump(b, 0.22, 0.07);
-  for (const s of [-1, 1]) {
-    oval(g, FUR, cx + s * 80 - 65, cy + 330, 130, 85);
-    circle(g, FUR, cx + s * 105, cy - 100, 58);
-    circle(g, MUZZLE, cx + s * 105, cy - 97, 32);
+function drawEnvelope(g) {
+  const x = 150, y = 190, w = 600, h = 520, mid = x + w / 2;
+  g.fillStyle = PURPLE; g.fillRect(x, y, w, h);
+  g.lineJoin = "miter"; g.strokeStyle = LAVENDER; g.lineWidth = 14;
+  g.strokeRect(x + 7, y + 7, w - 14, h - 14);
+  stroke(g, LAVENDER, 12, [[x + 8, y + 8], [mid, y + h * 0.4], [x + w - 8, y + 8]]);
+  g.font = "bold 112px Arial, Helvetica, sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  for (const [word, wy] of [["FOR YOU", y + 292], ["AASHI", y + 420]]) {
+    g.strokeStyle = "rgb(16,8,30)"; g.lineWidth = 14;
+    g.strokeText(word, mid, wy);
+    g.fillStyle = CREAM;
+    g.fillText(word, mid, wy);
   }
-  oval(g, FUR, cx - 150, cy + 80, 300, 310);
-  oval(g, FUR_LIGHT, cx - 155, cy - 140, 310, 280);
-  oval(g, FUR, cx - 150, cy - 130, 300, 270);
-  oval(g, MUZZLE, cx - 75, cy - 10, 150, 115);
-  oval(g, NOSE, cx - 26, cy + 5, 52, 40);
-  for (const s of [-1, 1]) {
-    oval(g, NOSE, cx + s * 58 - 26, cy - 56, 52, 64);
-    circle(g, "#fff", cx + s * 58 - 8, cy - 40, 10);
+}
+
+// q = 0 standing, q = 1 all the way down
+function drawTeddy(g, q) {
+  const cx = 450, ground = 722;
+  const hy = 285 + 110 * q;             // head
+  const by = hy + 205 - 8 * q;          // body
+  const sides = [-1, 1];
+
+  for (const s of sides) {              // legs, knees bend outwards
+    const hip = by + 70;
+    limb(g, 74, [[cx + s * 65, hip], [cx + s * (80 + 75 * q), (hip + ground) / 2 - 10 * q], [cx + s * 88, ground - 12]]);
   }
-  heart(g, cx, cy + 250, 11.5 * beat, LOVE);
-  for (const s of [-1, 1]) {
-    circle(g, FUR, cx + s * 185, cy + 250, 44);
-    circle(g, MUZZLE, cx + s * 185, cy + 253, 22);
+  oval(g, EDGE, cx, by, 284, 284 - 40 * q);
+  oval(g, FUR, cx, by, 270, 270 - 40 * q);
+  oval(g, MUZZLE, cx, by + 20, 160, 170 - 30 * q);
+  for (const s of sides) {              // feet
+    oval(g, EDGE, cx + s * 95, ground, 134, 76);
+    oval(g, LIMB, cx + s * 95, ground, 120, 62);
+    oval(g, MUZZLE, cx + s * 95, ground + 4, 62, 32);
+  }
+  for (const s of sides) {              // ears
+    oval(g, FUR, cx + s * 100, hy - 118, 112, 112);
+    oval(g, MUZZLE, cx + s * 100, hy - 115, 62, 62);
+  }
+  oval(g, EDGE, cx, hy, 314, 274);      // head
+  oval(g, FUR, cx, hy, 300, 260);
+  oval(g, MUZZLE, cx, hy + 52, 150, 112);
+
+  for (const s of sides) {              // sorry eyes, brows and cheeks
+    const open = 1 - 0.55 * q;
+    oval(g, NOSE, cx + s * 56, hy - 22, 46, 58 * open);
+    oval(g, "#fff", cx + s * 56 - 7, hy - 22 - 12 * open, 18, 18 * open);
+    stroke(g, NOSE, 12, [[cx + s * 88, hy - 66], [cx + s * 38, hy - 86]]);
+    oval(g, BLUSH, cx + s * 106, hy + 32, 46, 28);
+  }
+  oval(g, NOSE, cx, hy + 24, 48, 34);
+  g.beginPath();                        // little frown
+  g.arc(cx, hy + 92, 22, 1.15 * Math.PI, 1.85 * Math.PI);
+  g.strokeStyle = NOSE; g.lineWidth = 9; g.lineCap = "round"; g.stroke();
+
+  for (const s of sides) {              // arms up, hands holding the ears
+    limb(g, 54, [[cx + s * 112, hy + 128], [cx + s * 216, hy + 42], [cx + s * 150, hy - 84]]);
+    oval(g, EDGE, cx + s * 146, hy - 92, 84, 84);
+    oval(g, LIMB, cx + s * 146, hy - 92, 70, 70);
+    oval(g, MUZZLE, cx + s * 146, hy - 90, 34, 34);
   }
 }
 
@@ -208,19 +223,20 @@ const mask = new Uint8Array(S * S);
 const cell = new Float32Array(ROWS * COLS);
 
 function colourText(t) {
+  const faint = Math.min(1, Math.abs(t - KNIT) / 0.5);   // background words fade while they change
   const img = scene.getImageData(0, 0, S, S), d = img.data;
   for (let i = 0, p = 0; i < d.length; i += 4, p++) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
     mask[p] = r + g + b > 30 ? 1 : 0;
     const k = GLOW[Math.floor(0.3 * r + 0.59 * g + 0.11 * b)] * 255 / Math.max(r, g, b, 1);
-    d[i] = r * k + 22;
-    d[i + 1] = g * k + 9;
-    d[i + 2] = b * k + 14;
+    d[i] = r * k + 13 * faint;
+    d[i + 1] = g * k + 11 * faint;
+    d[i + 2] = b * k + 20 * faint;
   }
   colour.putImageData(img, 0, 0);
 
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-  rows.forEach((o, r) => {
+  (t < KNIT ? firstRows : sorryRows).forEach((o, r) => {
     const x = mod(-(o.off + o.speed * t), o.w) - o.w;
     ctx.drawImage(o.img, x, r * CH);
     ctx.drawImage(o.img, x + o.w, r * CH);
@@ -251,55 +267,29 @@ function outline() {
     const ang = (Math.atan2(-gy, gx * 2) * 180 / Math.PI + 180) % 180;
     const ch = ang > 70 && ang < 110 ? "|" : ang < 20 || ang > 160 ? "-" : ang > 90 ? "/" : "\\";
     ctx.fillStyle = "#000"; ctx.fillRect(c * CW, r * CH, CW, CH);
-    ctx.fillStyle = BLUSH; ctx.fillText(ch, c * CW, r * CH + CH / 2);
+    ctx.fillStyle = LAVENDER; ctx.fillText(ch, c * CW, r * CH + CH / 2);
   }
 }
 
-// ---------- little hearts and glowing sorrys once the teddy is ready ----------
-let t0, glow, sparks, queue, turn;
-
-function drawSparks(t) {
-  if (!sparks.length || t - sparks[sparks.length - 1].born > 0.45) {
-    sparks.push({ x: 450 + pick([-1, 1]) * rand(180, 300), y: rand(430, 580), s: rand(0.5, 1.2), sway: rand(0, 6), born: t });
+// ---------- the line under the picture ----------
+let said = null;
+function say(text) {
+  if (text === said) return;
+  said = text;
+  caption.textContent = text;
+  if (text && caption.animate) {
+    caption.animate(
+      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { duration: 500, easing: "ease-out" }
+    );
   }
-  sparks = sparks.filter(o => t - o.born < 3);
-  for (const o of sparks) {
-    const k = (t - o.born) / 3;
-    ctx.globalAlpha = Math.sin(Math.PI * k);
-    heart(ctx, o.x + 14 * Math.sin(o.sway + k * 5), o.y - 260 * k, o.s, LOVE);
-  }
-  ctx.globalAlpha = 1;
-}
-
-function drawGlow(t) {
-  if (!glow.length || t - glow[glow.length - 1].born > 1.6) {
-    const a = rand(0, 2 * Math.PI), rr = rand(0, 60);
-    glow.push({ phrase: queue[turn % queue.length], x: 450 + Math.cos(a) * rr, y: 530 + Math.sin(a) * rr, born: t });
-    turn++;
-  }
-  glow = glow.filter(o => t - o.born < 1.5);
-  ctx.font = "italic bold 30px Georgia, 'Times New Roman', serif";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for (const o of glow) {
-    const w = ctx.measureText(o.phrase).width + 36;
-    const k = t - o.born, y = o.y - 20 * ease(k / 0.4);
-    ctx.globalAlpha = Math.min(ease(k / 0.3), ease((1.5 - k) / 0.4));
-    ctx.fillStyle = "rgb(40,6,18)";
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(o.x - w / 2, y - 25, w, 50, 25);
-    else ctx.rect(o.x - w / 2, y - 25, w, 50);
-    ctx.fill();
-    ctx.fillStyle = "rgb(255,226,190)";
-    ctx.fillText(o.phrase, o.x, y);
-  }
-  ctx.globalAlpha = 1;
 }
 
 // ---------- the story ----------
+let t0, queue;
 function replay() {
-  t0 = performance.now(); glow = []; sparks = [];
-  queue = [SORRY[0], ...shuffle(SORRY.slice(1))]; turn = 0;
-  title.classList.remove("show");
+  t0 = performance.now();
+  queue = [SORRY[0], ...shuffle(SORRY.slice(1))];
 }
 
 function frame() {
@@ -307,26 +297,30 @@ function frame() {
 
   base.fillStyle = "#000"; base.fillRect(0, 0, W, H);
   scene.fillStyle = "#000"; scene.fillRect(0, 0, S, S);
-  if (t < 6.2) {
-    drawEnvelope(base, t);
-    if (t > 4) slideRows(t, 4, true);
+
+  if (t < KNIT) {                                   // first page
+    drawEnvelope(base);
+    if (t > LEAVE) slideRows(t, LEAVE, true);
     else scene.drawImage(base.canvas, 0, 0);
-  } else {
-    drawTeddy(base, t);
-    slideRows(t, 6.2, false);
+    say(t < LEAVE ? FIRST[0] : "");
+  } else if (t < SITUPS) {                          // the teddy is knitted
+    drawTeddy(base, 0);
+    slideRows(t, KNIT, false);
+    say("");
+  } else {                                          // sit-ups, one sorry each
+    const n = (t - SITUPS) / PERIOD;
+    drawTeddy(base, ease((1 - Math.cos(2 * Math.PI * n)) / 2));
+    scene.drawImage(base.canvas, 0, 0);
+    say(queue[Math.floor(n) % queue.length]);
   }
-  if (t < 2.4) {
+
+  if (t < 2.4) {                                    // the envelope types itself in
     scene.fillStyle = "#000";
     scene.fillRect(0, Math.floor(t / 2.4 * S), S, S);
   }
 
   colourText(t);
   outline();
-  if (t > 8.5) {
-    drawSparks(t);
-    drawGlow(t);
-    title.classList.add("show");
-  }
   requestAnimationFrame(frame);
 }
 
